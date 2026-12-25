@@ -57,7 +57,7 @@
 
     form {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
       margin-bottom: 15px;
     }
@@ -71,7 +71,7 @@
     }
 
     button {
-      grid-column: span 4;
+      grid-column: 1 / -1;
       padding: 12px;
       font-size: 16px;
       background-color: #238636;
@@ -234,6 +234,21 @@
     .bulk-actions button:hover {
       background-color: #2ea043;
     }
+    #taskInput, #prioritySelect { grid-column: 1 / -1; }
+    .todo-container, form > *, .task-text { min-width: 0; }
+    .filters, .bulk-actions, .info-row { flex-wrap: wrap; gap: 8px; }
+    .bulk-actions button { flex: 1 1 120px; width: auto; }
+    #storageNote { flex-basis: 100%; margin: 0; }
+    li { overflow-wrap: anywhere; }
+    @media (max-width: 450px) {
+      body { padding: 10px; }
+      .todo-container { padding: 16px; }
+      form { grid-template-columns: minmax(0, 1fr); }
+      input, select { font-size: 16px !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body { animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -266,10 +281,12 @@
     <div class="bulk-actions">
       <button onclick="markAllCompleted()">Mark All Completed</button>
       <button onclick="clearCompleted()">Clear Completed</button>
+      <button id="undoClear" hidden onclick="undoClear()">Undo clear</button>
+      <p id="storageNote" role="status"></p>
     </div>
   </div>
 
-  <audio id="alarmSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="auto"></audio>
+  <audio id="alarmSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="none"></audio>
 
   <script>
     const taskInput = document.getElementById('taskInput');
@@ -281,15 +298,19 @@
     const alarmSound = document.getElementById('alarmSound');
     const filterButtons = document.querySelectorAll('.filter-btn');
 
+    let cleared = [];
+    const note = document.getElementById('storageNote');
+    let storageReadable = true;
     let tasks = [];
     try {
       const saved = JSON.parse(localStorage.getItem('tasks'));
       if (Array.isArray(saved)) {
         tasks = saved.filter(task => task && typeof task.text === 'string')
-          .map(task => ({ ...task, priority: task.priority || 'low' }));
+          .map(task => ({ ...task, priority: typeof task.priority === "string" && task.priority || 'low' }));
       }
     } catch {
-      // The task list is still usable if stored data cannot be read.
+      storageReadable = false;
+      note.textContent = 'Cannot read saved tasks. Changes will stay in this tab only.';
     }
     let activeFilter = 'all';
     document.getElementById('taskForm').addEventListener('submit', event => {
@@ -313,10 +334,11 @@
     }
 
     function saveTasks() {
+      if (!storageReadable) return;
       try {
         localStorage.setItem('tasks', JSON.stringify(tasks));
       } catch {
-        // Keep tasks in memory until the tab closes.
+        note.textContent = 'Storage unavailable. Changes will be lost when this tab closes.';
       }
     }
 
@@ -386,6 +408,7 @@
 
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'delete';
+        deleteBtn.setAttribute('aria-label', 'Delete ' + task.text);
         deleteBtn.textContent = '✖';
 
         taskHeader.appendChild(taskText);
@@ -496,7 +519,18 @@
       renderTasks();
     }
 
+    function undoClear() {
+      tasks.push(...cleared);
+      cleared = [];
+      document.getElementById('undoClear').hidden = true;
+      saveTasks();
+      filterTasks('all');
+    }
+
     function clearCompleted() {
+      if (!tasks.some(task => task.completed)) return;
+      cleared = tasks.filter(task => task.completed);
+      document.getElementById('undoClear').hidden = false;
       tasks = tasks.filter(task => !task.completed);
       saveTasks();
       renderTasks();
@@ -509,6 +543,9 @@
       tasks.forEach(task => {
         if (!task.alarm || task.completed || task.alerted) return;
 
+        const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'),
+          String(now.getDate()).padStart(2,'0')].join('-');
+        if (task.dueDate && task.dueDate !== today) return;
         if (task.alarm === currentTime) {
           task.alerted = true;
           saveTasks();

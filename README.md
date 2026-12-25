@@ -23,3 +23,7 @@ Add tasks with different priorities, complete one and filter the list. Reload th
 ## Scope and limitations
 
 Reminders depend on the page running. Browser storage is specific to the site and profile and can be cleared.
+
+## Usage notes
+
+Reminders with a due date fire only on that local date at the chosen minute. Keep the tab open. Undo clear restores the last group of cleared tasks until you reload or clear another group. Storage failures display an inline warning.
