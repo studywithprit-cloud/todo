@@ -276,6 +276,8 @@
       <button class="filter-btn" onclick="filterTasks('overdue')">Overdue</button>
     </div>
 
+    <input type="search" id="findTask" placeholder="Search tasks" aria-label="Search tasks" style="box-sizing:border-box;width:100%;padding:10px">
+    <p id="matches" role="status"></p>
     <ul id="taskList"></ul>
 
     <div class="bulk-actions">
@@ -374,13 +376,19 @@
       prioritySelect.value = 'low';
     }
 
+    const searchBox = document.querySelector('#findTask');
+    searchBox.addEventListener('input', renderTasks);
+
     function renderTasks() {
+      const query = document.querySelector('#findTask').value.trim().toLowerCase();
+      const visible = tasks.filter(task => passesFilter(task) && task.text.toLowerCase().includes(query));
+      document.querySelector('#matches').textContent = visible.length + ' of ' + tasks.length +
+        ' tasks shown. Bulk actions apply to the full list.';
       taskList.innerHTML = '';
 
       const now = new Date();
 
-      tasks.forEach(task => {
-        if (!passesFilter(task)) return;
+      visible.forEach(task => {
 
         const li = document.createElement('li');
         li.dataset.id = task.id;

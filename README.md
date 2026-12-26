@@ -27,3 +27,7 @@ Reminders depend on the page running. Browser storage is specific to the site an
 ## Usage notes
 
 Reminders with a due date fire only on that local date at the chosen minute. Keep the tab open. Undo clear restores the last group of cleared tasks until you reload or clear another group. Storage failures display an inline warning.
+
+## Preview notes
+
+Search works within the current filter. Clear the field to show all matching tasks. Bulk actions still affect the entire list.
